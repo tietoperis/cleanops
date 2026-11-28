@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "cleanops-local", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "cleanops-demo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:demo", "--", "--port", "3001"], "port": 3001 }
+  ]
+}

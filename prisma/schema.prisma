@@ -1,0 +1,103 @@
+// CleanOps – Prisma schema (local SQLite mode)
+//
+// Notes on MVP decisions:
+// - Dates are stored as "YYYY-MM-DD" strings and times as "HH:mm" strings.
+//   They represent Europe/Helsinki wall-clock values, which keeps all
+//   scheduling comparisons timezone-safe and independent of the server TZ.
+// - List-like fields (skills, requiredSkills) are stored as JSON strings,
+//   because SQLite does not support scalar lists.
+// - JobAssignment is a separate join table so multi-employee jobs can be
+//   supported later. The MVP service layer enforces one employee per job.
+// - companyId columns can be added later for multi-company separation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Employee {
+  id                  String          @id @default(uuid())
+  firstName           String
+  lastName            String
+  phone               String          @default("")
+  email               String          @default("")
+  weeklyContractHours Float
+  skills              String          @default("[]") // JSON string[]
+  isActive            Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  assignments         JobAssignment[]
+  absences            Absence[]
+}
+
+model Customer {
+  id            String   @id @default(uuid())
+  name          String
+  contactPerson String   @default("")
+  phone         String   @default("")
+  email         String   @default("")
+  createdAt     DateTime @default(now())
+  sites         Site[]
+}
+
+model Site {
+  id         String   @id @default(uuid())
+  customerId String
+  name       String
+  address    String
+  city       String
+  notes      String   @default("")
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  jobs       Job[]
+
+  @@index([customerId])
+}
+
+model Job {
+  id             String          @id @default(uuid())
+  siteId         String
+  date           String // YYYY-MM-DD (Europe/Helsinki)
+  startTime      String // HH:mm
+  endTime        String // HH:mm
+  estimatedHours Float
+  actualHours    Float?
+  description    String          @default("")
+  requiredSkills String          @default("[]") // JSON string[]
+  status         String          @default("UNASSIGNED") // UNASSIGNED | PLANNED | IN_PROGRESS | COMPLETED | CANCELLED
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  site           Site            @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  assignments    JobAssignment[]
+
+  @@index([date])
+  @@index([siteId])
+}
+
+model JobAssignment {
+  id         String   @id @default(uuid())
+  jobId      String
+  employeeId String
+  createdAt  DateTime @default(now())
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, employeeId]) // prevents duplicate assignments
+  @@index([employeeId])
+}
+
+model Absence {
+  id          String   @id @default(uuid())
+  employeeId  String
+  absenceType String // SICK_LEAVE | ANNUAL_LEAVE | OTHER
+  startDate   String // YYYY-MM-DD inclusive
+  endDate     String // YYYY-MM-DD inclusive
+  notes       String   @default("")
+  createdAt   DateTime @default(now())
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
