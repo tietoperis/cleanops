@@ -11,6 +11,9 @@ utilization % = (weekly planned + in-progress + completed hours) / weekly contra
 > This is an MVP and demonstration project, not a production application. There is no authentication, no multi-tenancy and no production infrastructure.
 
 ---
+**Demo link**
+https://cleanops-theta.vercel.app
+---
 
 ## Two environments, one codebase
 
